@@ -42,7 +42,8 @@
     const pts = P ? spaces.map(s => P[s.id]).filter(Boolean) : [];
     if (!pts.length) return [0.5, 0.5];
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    // téléphone : l'image tient juste en hauteur, on ne recentre qu'en largeur (pas de bande vide sous la carte)
+    return [(Math.min(...xs) + Math.max(...xs)) / 2, WIDE.matches ? (Math.min(...ys) + Math.max(...ys)) / 2 : 0.5];
   }
   const viewerEl = $('#viewer'), pinsEl = $('#pins');
   let pinsUV = null;
