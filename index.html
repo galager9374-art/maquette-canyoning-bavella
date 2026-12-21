@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a141c">
+<title>Canyons de Bavella · vu du ciel (maquette)</title>
+<meta name="description" content="Maquette Bonsite : survolez le massif de Bavella en 3D et repérez les canyons de Purcaraccia, Polischellu, la Vacca et Fiumicelli, leurs départs, descentes et retours. Ce n'est pas un site officiel.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Canyons de Bavella · vu du ciel (maquette)">
+<meta property="og:description" content="Survolez les canyons de Bavella en 3D : départs, descentes, retours. Maquette Bonsite, pas un site officiel.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preload" href="fonts/outfit-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/bavella.css">
+</head>
+<body>
+
+<p class="demo-flag">Maquette · pas un site officiel</p>
+
+<main>
+<div class="stage" id="carte">
+<div id="viewer" class="viewer" role="region" aria-label="Vue aérienne du massif de Bavella en 3D : glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer">
+  <div id="v-oblique" class="v-view is-on"></div>
+  <div id="v-plan" class="v-view"></div>
+  <svg id="routes" class="routes" aria-hidden="true"></svg>
+  <div id="pins" class="pins"></div>
+</div>
+<video id="intro" class="intro" muted playsinline preload="auto" poster="assets/rendu/arrivee-debut.jpg" aria-hidden="true" tabindex="-1">
+  <source src="assets/rendu/arrivee.webm" type="video/webm">
+  <source src="assets/rendu/arrivee.mp4" type="video/mp4">
+</video>
+<div class="grade" aria-hidden="true"></div>
+
+<!-- Chargement -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-in">
+    <svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="54"/><circle class="ring-fg" cx="60" cy="60" r="54"/></svg>
+    <p class="loader-mark">Canyons<br>de Bavella</p>
+  </div>
+</div>
+
+<!-- En-tête -->
+<header class="top">
+  <button id="view" class="view-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14"/></svg><span id="view-txt">Plan</span></button>
+  <a class="brand" href="#carte" data-scroll>
+    <span class="brand-name">Canyons de Bavella</span>
+    <span class="brand-sub">Massif de Bavella · Corse-du-Sud</span>
+  </a>
+  <button id="hours" class="pill" type="button" aria-haspopup="dialog">
+    <span class="dot" aria-hidden="true"></span><span id="hours-text">Purcaraccia : accès encadré</span>
+  </button>
+</header>
+
+<!-- Accueil -->
+<section id="hero" class="hero" aria-labelledby="hero-title">
+  <div class="hero-in">
+    <p class="kicker r" style="--i:0">Massif de Bavella · Corse</p>
+    <h1 id="hero-title" class="title">
+      <span class="line"><span style="--i:1">Les canyons</span></span>
+      <span class="line"><span style="--i:2">vus du <em>ciel</em></span></span>
+    </h1>
+    <p class="lede r" style="--i:3">Purcaraccia, Polischellu, la Vacca, Fiumicelli : repérez départs, descentes et retours avant de vous équiper.</p>
+    <button id="explore" class="btn-ghost r" style="--i:4" type="button">
+      Survoler le massif
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+    </button>
+  </div>
+  <p class="hero-foot r" style="--i:5">Granite rose, vasques turquoise, sous les aiguilles de Bavella</p>
+</section>
+
+<button id="skip" class="skip" type="button" hidden>Passer l'intro</button>
+
+<!-- Indication de geste -->
+<div id="hint" class="hint" aria-hidden="true">
+  <svg class="hint-arc" viewBox="0 0 200 60"><path d="M10 50 Q100 -10 190 50"/></svg>
+  <span class="hint-dot"></span>
+  <p class="hint-txt"><span class="hint-touch">Glissez · pincez pour zoomer</span><span class="hint-mouse">Glissez · molette pour zoomer</span></p>
+</div>
+
+<!-- Contrôles carte (ordinateur) -->
+<div id="controls" class="controls" role="group" aria-label="Contrôles de la vue">
+  <button type="button" data-act="in" aria-label="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-act="out" aria-label="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button type="button" data-act="replay" aria-label="Revoir l'arrivée à travers les nuages"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+  <button type="button" data-act="home" aria-label="Recentrer sur le massif"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+</div>
+
+<!-- Légende des tracés -->
+<div class="legend" aria-hidden="true">
+  <span><i class="lg-desc"></i>Descente</span>
+  <span><i class="lg-appr"></i>Approche</span>
+  <span><i class="lg-ret"></i>Retour</span>
+</div>
+
+<!-- Fiche -->
+<aside id="sheet" class="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title" tabindex="-1" hidden>
+  <div class="sheet-grab" aria-hidden="true"><span></span></div>
+  <div class="sheet-head">
+    <span id="sheet-idx" class="sheet-idx"></span>
+    <div class="sheet-nav">
+      <button type="button" data-nav="-1" aria-label="Canyon précédent"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button type="button" data-nav="1" aria-label="Canyon suivant"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" data-close aria-label="Fermer la fiche"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div id="sheet-body" class="sheet-body"></div>
+</aside>
+
+<p class="ign">Maquette · tracés indicatifs, ne pas utiliser pour naviguer · © IGN · © OpenStreetMap · OpenCanyon</p>
+<a id="more" class="more" href="#infos" data-scroll>Infos pratiques <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
+</div><!-- /stage -->
+
+<!-- Actions toujours visibles -->
+<nav class="actions" aria-label="Réserver ou itinéraire">
+  <a class="btn-book" href="#reserver" data-scroll>
+    Réserver
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+  </a>
+  <a class="btn-call" href="https://www.google.com/maps/dir/?api=1&amp;destination=41.7960,9.2248" target="_blank" rel="noopener" aria-label="Itinéraire vers le col de Bavella">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    Itinéraire
+  </a>
+</nav>
+
+<!-- ============ Partie classique ============ -->
+<div class="page" id="infos">
+
+<nav class="pnav" aria-label="Sections du site">
+  <a class="pnav-brand" href="#carte" data-scroll><span>Canyons de Bavella</span></a>
+  <ul class="pnav-links">
+    <li><a href="#canyons" data-scroll>Les canyons</a></li>
+    <li><a href="#securite" data-scroll>Sécurité</a></li>
+    <li><a href="#niveaux" data-scroll>Niveaux</a></li>
+    <li><a href="#acces" data-scroll>Accès</a></li>
+    <li><a href="#reserver" data-scroll>Réserver</a></li>
+  </ul>
+  <a class="pnav-cta" href="#reserver" data-scroll>Réserver</a>
+</nav>
+
+<section class="block welcome" aria-labelledby="t-intro">
+  <p class="eyebrow rv">Massif de Bavella</p>
+  <h2 id="t-intro" class="h2 rv">Granite, vasques <em>et cascades</em></h2>
+  <p class="lead rv">Sous les aiguilles de Bavella, les torrents ont creusé le granite en dalles, toboggans et vasques d'eau claire. Quatre canyons descendent vers la route du col, de la sortie découverte en famille aux grands rappels de la Purcaraccia.</p>
+  <ul class="figures rv">
+    <li><strong>4</strong><span>canyons repérés sur la vue du ciel</span></li>
+    <li><strong>45 m</strong><span>le plus grand rappel de la Purcaraccia</span></li>
+    <li><strong>1 218 m</strong><span>d'altitude au col de Bavella</span></li>
+    <li><strong>15 oct.</strong><span>fin de l'encadrement obligatoire à la Purcaraccia en 2026</span></li>
+  </ul>
+  <p class="note rv">Sources : descente-canyon.com (rappel), OpenStreetMap (altitude), arrêté préfectoral de 2026 (date).</p>
+</section>
+
+<figure class="band">
+  <img src="assets/rendu/vues/panorama.webp" width="2400" height="900" alt="Le massif de Bavella vu du ciel : les aiguilles à gauche, les ravins des canyons et la route du col au centre" loading="lazy" decoding="async">
+  <figcaption>Rendu 3D réalisé d'après les photos aériennes et le relevé laser de l'IGN</figcaption>
+</figure>
+
+<!-- Les canyons : aussi la source des fiches de la vue 3D -->
+<section id="canyons" class="block espaces" aria-labelledby="t-canyons">
+  <p class="eyebrow rv">Les canyons</p>
+  <h2 id="t-canyons" class="h2 rv">Quatre canyons, <em>du plus doux au plus engagé</em></h2>
+  <p class="lead rv">Chaque canyon a sa pastille numérotée sur la vue du ciel, avec son départ, sa descente et son retour. Les tracés sont indicatifs. Chiffres relevés sur OpenCanyon (données d'utilisateurs, CC BY-NC-SA) et sur les offres encadrées publiées ; ce qui n'a pas été trouvé est marqué « à confirmer ».</p>
+  <div class="cards duo">
+
+  <article id="fiumicelli" data-lng="9.30890" data-lat="41.83833" data-side="right" data-short="Fiumicelli" data-cta="route">
+    <img class="card-img" src="assets/photos/fiumicelli.jpg" width="1280" height="720" alt="Les aiguilles de Bavella vues de Zonza (photo d'ambiance du massif)" loading="lazy" decoding="async">
+    <a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Bavella-Massiv.JPG" target="_blank" rel="noopener">Photo d'ambiance : le massif vu de Zonza (2011) · Peter Tritthart, CC BY 3.0</a>
+    <h2>Fiumicelli</h2>
+    <p class="meta">Partie aval · cotation v1 a3 II</p>
+    <ul class="specs">
+      <li><span>Niveau</span><strong>Découverte, sans rappel</strong></li>
+      <li><span>Durée</span><strong>3 h 25 au total</strong></li>
+      <li><span>Âge minimum</span><strong>6 ans en sortie encadrée</strong></li>
+    </ul>
+    <p>Le canyon de la découverte : on part du pont de la D268 et on descend le torrent en sautant, en glissant et en nageant. Approche de 20 minutes, retour de 5 minutes au pont routier.</p>
+    <p class="gain"><strong>Points forts</strong>Toboggans naturels, petits sauts de 2 à 3 m, tous contournables. Eau autour de 15 °C.</p>
+  </article>
+
+  <article id="pulischellu" data-lng="9.26031" data-lat="41.82157" data-side="left" data-short="Polischellu" data-cta="route">
+    <img class="card-img" src="assets/photos/pulischellu.jpg" width="1280" height="853" alt="Les aiguilles de Bavella (photo d'ambiance du massif)" loading="lazy" decoding="async">
+    <a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Bavella_aiguilles_1.jpg" target="_blank" rel="noopener">Photo d'ambiance : les aiguilles de Bavella (2006) · Jessica May H, CC BY 2.0</a>
+    <h2>Polischellu</h2>
+    <p class="meta">Pulischellu · cotation v3 a3 III (OpenCanyon)</p>
+    <ul class="specs">
+      <li><span>Niveau</span><strong>Initiation, sauts contournables</strong></li>
+      <li><span>Durée</span><strong>4 h 10 au total (OpenCanyon)</strong></li>
+      <li><span>Âge minimum</span><strong>8 ans en sortie encadrée</strong></li>
+    </ul>
+    <p>Le canyon le plus ludique du massif : l'approche ne dure que 5 minutes depuis le pont de Polischellu, sur la D268. Une autre source donne une cotation plus douce (v1 a2 I) : à confirmer.</p>
+    <p class="gain"><strong>Points forts</strong>Sauts jusqu'à 10 m (contournables), toboggans, vasques émeraude ; deux cascades de 18 et 22 m.</p>
+  </article>
+
+  <article id="vacca" data-lng="9.2663" data-lat="41.8181" data-side="right" data-short="La Vacca" data-cta="book">
+    <img class="card-img" src="assets/photos/vacca.jpg" width="1280" height="960" alt="La rivière Solenzara entre les rochers (photo d'ambiance)" loading="lazy" decoding="async">
+    <a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Rivi%C3%A8re_Solenzara.JPG" target="_blank" rel="noopener">Photo d'ambiance : la rivière Solenzara (2013) · Mathieudu68, CC BY-SA 3.0</a>
+    <h2>La Vacca</h2>
+    <p class="meta">Cotation à confirmer · le plus sportif</p>
+    <ul class="specs">
+      <li><span>Niveau</span><strong>Sportif : rappel de 16 m, saut de 9 m</strong></li>
+      <li><span>Durée</span><strong>≈ 5 h au total, dont 3 h dans l'eau</strong></li>
+      <li><span>Âge minimum</span><strong>12 ans en sortie encadrée</strong></li>
+    </ul>
+    <p>Sauts, rappels et nage, en aval de la rencontre du Polischellu et de la Purcaraccia. Approche d'environ 45 minutes, retour en montée d'environ 1 h 15. Départ et sortie exacts à confirmer : le tracé suit le cours d'eau.</p>
+    <p class="gain"><strong>Points forts</strong>Considéré comme le plus exigeant des quatre : un vrai canyon sportif pour les ados et les adultes.</p>
+  </article>
+
+  <article id="purcaraccia" data-lng="9.2722" data-lat="41.8308" data-side="left" data-short="Purcaraccia" data-cta="route">
+    <img class="card-img" src="assets/photos/purcaraccia.jpg" width="950" height="713" alt="Les vasques d'eau claire de la Purcaraccia (2008)" loading="lazy" decoding="async">
+    <a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Purcaraccia-piscines.JPG" target="_blank" rel="noopener">Les vasques de la Purcaraccia (2008) · Nerijp, CC BY-SA 3.0</a>
+    <h2>Purcaraccia</h2>
+    <p class="meta">Cotation v4 a2 II · encadrement obligatoire en saison</p>
+    <ul class="specs">
+      <li><span>Niveau</span><strong>Grands rappels, jusqu'à 45 m</strong></li>
+      <li><span>Durée</span><strong>4 h 05 au total (OpenCanyon)</strong></li>
+      <li><span>Âge minimum</span><strong>à confirmer</strong></li>
+    </ul>
+    <p>Le plus célèbre : de grandes dalles de granite lisse, des toboggans et une suite de vasques. On se gare au premier virage serré après la Bocca di Larone, puis 1 h 30 d'approche ; retour de 35 minutes en suivant la rivière.</p>
+    <p class="gain"><strong>À savoir</strong>Du 1<sup>er</sup> juin au 15 octobre 2026, accès interdit sans moniteur diplômé (arrêté préfectoral). <a href="#securite" data-scroll>Lire l'encadré sécurité</a></p>
+  </article>
+  </div>
+</section>
+
+<!-- Sécurité : Purcaraccia -->
+<section id="securite" class="block split" aria-labelledby="t-secu">
+  <div>
+    <p class="eyebrow rv">Sécurité</p>
+    <h2 id="t-secu" class="h2 rv">Purcaraccia : <em>accès encadré</em></h2>
+    <div class="alert rv" role="note">
+      <p class="alert-h">Interdit au public sans moniteur, du 1<sup>er</sup> juin au 15 octobre 2026</p>
+      <p>Après plusieurs accidents mortels, la préfecture de Corse-du-Sud interdit l'accès aux cascades de Purcaraccia à toute personne qui n'est pas encadrée par un professionnel diplômé du canyon ou un moniteur fédéral. Des contrôles ont lieu sur place et une amende est prévue.</p>
+      <ul>
+        <li>Arrêté préfectoral n° 2A-2026-05-29-00005 du 29 mai 2026 (référence relevée sur descente-canyon.com, texte officiel à confirmer).</li>
+        <li>Un arrêté municipal de Quenza (n° 05-2024) vise aussi le Polischellu et la Vacca pour les personnes non encadrées ; période à confirmer.</li>
+        <li>La mesure 2026 a pris fin le 15 octobre : vérifiez la règle de la saison prochaine avant de partir.</li>
+      </ul>
+      <p class="alert-links">
+        <a href="https://www.corsenetinfos.corsica/L-acces-aux-cascades-de-Purcaraccia-interdit-au-public-jusqu-a-l-automne_a91019.html" target="_blank" rel="noopener">Article Corse Net Infos (4 juin 2026)</a>
+        <a href="https://www.descente-canyon.com/canyoning/canyon-reglementation/2311/legislation.html" target="_blank" rel="noopener">Fiche réglementation (descente-canyon.com)</a>
+      </p>
+    </div>
+    <p class="note rv">Partout dans le massif : un orage en amont peut faire monter l'eau très vite. Consultez la météo, partez tôt, et en cas de doute, renoncez.</p>
+  </div>
+  <figure class="media media--tall rv">
+    <img src="assets/photos/cascades.jpg" width="713" height="950" alt="Les cascades de Purcaraccia glissant sur une dalle de granite (2008)" loading="lazy" decoding="async">
+    <figcaption><a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Purcaraccia-cascades.JPG" target="_blank" rel="noopener">Les cascades de Purcaraccia (2008) · Nerijp, CC BY-SA 3.0</a></figcaption>
+  </figure>
+</section>
+
+<!-- Niveaux -->
+<section id="niveaux" class="block split" aria-labelledby="t-niveaux">
+  <div>
+    <p class="eyebrow rv">Lire une cotation</p>
+    <h2 id="t-niveaux" class="h2 rv">v, a, et un chiffre <em>romain</em></h2>
+    <p class="lead rv">En France, un canyon se note avec trois repères. Plus les chiffres sont hauts, plus c'est engagé.</p>
+  </div>
+  <dl class="facts rv">
+    <div><dt>v1 à v7</dt><dd>Le caractère vertical : de la simple marche dans le lit du torrent aux grands rappels.</dd></div>
+    <div><dt>a1 à a7</dt><dd>Le caractère aquatique : de l'eau aux chevilles à la nage dans le courant, sauts et siphons.</dd></div>
+    <div><dt>I à VI</dt><dd>L'engagement : la durée, et la facilité ou non de sortir du canyon en cours de route.</dd></div>
+    <div><dt>Exemple</dt><dd>Purcaraccia v4 a2 II : des rappels sérieux, peu de nage, des échappatoires.</dd></div>
+  </dl>
+</section>
+
+<!-- Accès -->
+<section id="acces" class="block" aria-labelledby="t-acces">
+  <p class="eyebrow rv">Accès</p>
+  <h2 id="t-acces" class="h2 rv">Par la route <em>du col de Bavella</em></h2>
+  <figure class="access-map rv">
+    <img src="assets/rendu/vues/plan.webp" width="1600" height="900" alt="Plan du massif vu de dessus, nord en haut : le col de Bavella à gauche, la route D268 et les parkings des canyons vers la droite" loading="lazy" decoding="async">
+    <span class="tag-on-map" data-pin="s-col">Col de Bavella</span>
+    <span class="tag-on-map" data-pin="s-p-pulischellu">Pont de Polischellu</span>
+    <span class="tag-on-map" data-pin="s-p-larone">Parking Purcaraccia</span>
+    <span class="tag-on-map" data-pin="s-p-fiumicelli">Pont du Fiumicelli</span>
+    <figcaption>Plan vu de dessus · nord en haut · positions indicatives</figcaption>
+  </figure>
+  <div class="split">
+    <div>
+      <p class="lead rv">Tous les départs se font depuis la D268, la route qui relie Solenzara au col de Bavella et à Zonza.</p>
+      <div class="row rv">
+        <a class="btn-book" href="https://www.google.com/maps/dir/?api=1&amp;destination=41.7960,9.2248" target="_blank" rel="noopener">Itinéraire vers le col <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <button class="btn-line" type="button" data-goto="purcaraccia">Voir la Purcaraccia en 3D</button>
+      </div>
+    </div>
+    <dl class="facts rv">
+      <div><dt>Purcaraccia</dt><dd>Parking sur la D268, au premier virage serré après la Bocca di Larone en venant de Solenzara. Parking payant, tarif à confirmer.</dd></div>
+      <div><dt>Polischellu</dt><dd>Petit parking au pont de Polischellu, à environ 9 km du col. Il se remplit tôt.</dd></div>
+      <div><dt>Fiumicelli</dt><dd>Départ au pont routier de la D268 : on y laisse la voiture.</dd></div>
+      <div><dt>Col de Bavella</dt><dd>1 218 m d'altitude, parking au pied de la statue de Notre-Dame-des-Neiges ; point d'information en saison.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- Réservation (démonstration) -->
+<section id="reserver" class="block split" aria-labelledby="t-resa">
+  <div>
+    <p class="eyebrow rv">Réserver une sortie</p>
+    <h2 id="t-resa" class="h2 rv">Votre journée <em>dans l'eau</em></h2>
+    <p class="lead rv">Choisissez un canyon et une date : sur un vrai site, la demande partirait directement chez le guide.</p>
+    <p class="note rv">Démonstration : rien n'est enregistré ni envoyé.</p>
+  </div>
+  <form id="resa" class="resa rv" novalidate>
+    <label>Canyon
+      <select name="canyon">
+        <option value="fiumicelli">Fiumicelli · découverte, dès 6 ans</option>
+        <option value="pulischellu">Polischellu · initiation, dès 8 ans</option>
+        <option value="vacca">La Vacca · sportif, dès 12 ans</option>
+        <option value="purcaraccia">Purcaraccia · grands rappels</option>
+      </select>
+    </label>
+    <div class="resa-row">
+      <label>Date<input type="date" name="date"></label>
+      <label>Participants<input type="number" name="n" min="1" max="12" value="2" inputmode="numeric"></label>
+    </div>
+    <label>Expérience
+      <select name="xp">
+        <option>Jamais fait de canyon</option>
+        <option>Déjà quelques sorties</option>
+        <option>À l'aise en rappel</option>
+      </select>
+    </label>
+    <button class="btn-book" type="submit">Envoyer la demande (démo)</button>
+    <p id="resa-msg" class="resa-msg" role="status" hidden></p>
+  </form>
+</section>
+
+<section id="vasques" class="bio" aria-labelledby="t-bio">
+  <img src="assets/photos/larone.jpg" width="1280" height="853" alt="" loading="lazy" decoding="async">
+  <a class="photo-credit" href="https://commons.wikimedia.org/wiki/File:Corsica_Bocca_di_Laronu_Punta_Lunarda.jpg" target="_blank" rel="noopener">Le ravin de la Purcaraccia vu de la Bocca di Larone (2014) · Isiwal, CC BY-SA 3.0</a>
+  <div class="bio-in">
+    <p class="eyebrow rv">Un site fragile</p>
+    <h2 id="t-bio" class="h2 rv">Laisser les vasques <em>aussi claires</em></h2>
+    <p class="lead rv">Restez sur les sentiers, remportez vos déchets et limitez la crème solaire avant la baignade : ces vasques sont aussi celles des prochains.</p>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="t-cta">
+  <p class="eyebrow">Réserver</p>
+  <h2 id="t-cta" class="h2">Votre prochaine descente <em>à Bavella</em></h2>
+  <p class="lead">Découverte en famille ou grands rappels : choisissez le canyon qui vous ressemble.</p>
+  <div class="row">
+    <a class="btn-book" href="#reserver" data-scroll>Réserver une sortie <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+    <a class="btn-line" href="#carte" data-scroll>Revoir la vue du ciel</a>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <div>
+      <p class="foot-name">Canyons de Bavella</p>
+      <p>Quatre canyons de granite sous les aiguilles de Bavella, en Corse-du-Sud.</p>
+    </div>
+    <div>
+      <p class="foot-h">Accès</p>
+      <p>Route D268<br>Solenzara · col de Bavella · Zonza</p>
+    </div>
+    <div>
+      <p class="foot-h">Canyons</p>
+      <p>Fiumicelli · Polischellu<br>La Vacca · Purcaraccia</p>
+    </div>
+    <div>
+      <p class="foot-h">Sécurité</p>
+      <p>Purcaraccia : encadrement obligatoire du 1<sup>er</sup> juin au 15 octobre 2026</p>
+    </div>
+  </div>
+  <div class="foot-legal">
+    <p><strong>Maquette de démonstration réalisée par Bonsite. Ce n'est pas un site officiel</strong> : ni celui d'un guide, ni celui d'une commune ou de la préfecture. Le formulaire de réservation est une démonstration, rien n'est enregistré. <strong>Tracés indicatifs : ne pas utiliser pour naviguer.</strong> Les chiffres (cotations, durées, âges) viennent de sources publiques citées sur la page et doivent être vérifiés ; ce qui n'a pas été trouvé est marqué « à confirmer ».</p>
+    <p>Images : rendus 3D réalisés par Bonsite d'après les photos aériennes et le relevé laser HD © IGN (Licence Ouverte Etalab) ; cours d'eau, sentiers et routes © contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) ; points de départ et d'arrivée des canyons d'après <a href="https://www.opencanyon.org/" target="_blank" rel="noopener">OpenCanyon</a> (CC BY-NC-SA 4.0) ; arbres 3D Poly Haven (CC0). Photographies : Wikimedia Commons, licences libres (CC BY, CC BY-SA) ; auteur, licence et lien sur chaque photo, aucune n'a été modifiée hormis le recadrage à l'affichage. Les photos marquées « photo d'ambiance » ne montrent pas le canyon de la fiche : aucune photo libre de ce canyon n'a été trouvée.</p>
+  </div>
+</footer>
+</div><!-- /page -->
+</main>
+
+<template id="tpl-hours">
+  <h2 id="sheet-title">Purcaraccia : accès encadré</h2>
+  <p class="meta">Du 1<sup>er</sup> juin au 15 octobre 2026</p>
+  <p>Arrêté préfectoral de Corse-du-Sud : accès aux cascades interdit sans moniteur diplômé du canyon ou moniteur fédéral, après plusieurs accidents mortels. Contrôles sur place, amende prévue.</p>
+  <p>Polischellu et la Vacca : arrêté municipal de Quenza pour les personnes non encadrées (période à confirmer).</p>
+  <div class="sheet-cta">
+    <a class="btn-book" href="https://www.corsenetinfos.corsica/L-acces-aux-cascades-de-Purcaraccia-interdit-au-public-jusqu-a-l-automne_a91019.html" target="_blank" rel="noopener">Lire l'article <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+    <button class="btn-line" type="button" data-goto="purcaraccia">Voir la Purcaraccia</button>
+  </div>
+</template>
+
+<script src="js/data.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
