@@ -41,7 +41,13 @@
     const P = pinsUV && pinsUV[viewName];
     const pts = P ? spaces.map(s => P[s.id]).filter(Boolean) : [];
     if (!pts.length) return [0.5, 0.5];
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    let xs = pts.map(p => p[0]);
+    const ys = pts.map(p => p[1]);
+    if (!WIDE.matches && xs.length > 2) {       // téléphone : on laisse de côté le canyon le plus excentré (on y glisse au doigt)
+      const m = xs.reduce((t, x) => t + x, 0) / xs.length;
+      const far = xs.reduce((b, x) => (Math.abs(x - m) > Math.abs(b - m) ? x : b), xs[0]);
+      xs = xs.filter(x => x !== far);
+    }
     // téléphone : l'image tient juste en hauteur, on ne recentre qu'en largeur (pas de bande vide sous la carte)
     return [(Math.min(...xs) + Math.max(...xs)) / 2, WIDE.matches ? (Math.min(...ys) + Math.max(...ys)) / 2 : 0.5];
   }
