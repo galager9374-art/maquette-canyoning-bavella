@@ -6,7 +6,7 @@ window.RenderViewer = (() => {
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const easeInOut = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-  function create(el, { base, onChange, reducedMotion, homeZoom = () => 1, padBottom = () => 0, homeCenter = () => [0.5, 0.5] }) {
+  function create(el, { base, onChange, reducedMotion, homeZoom = () => 1, padBottom = () => 0, padSide = () => 0, homeCenter = () => [0.5, 0.5] }) {
     const canvas = document.createElement('canvas');
     canvas.className = 'v-canvas';
     el.append(canvas);
@@ -24,10 +24,15 @@ window.RenderViewer = (() => {
     // vue d'accueil un peu plus serrée que l'image entière : on peut se promener librement dès l'arrivée
     const homeScale = () => minScale() * homeZoom();
 
+    function homeXY(sc) {
+      const hc = homeCenter(), hw = cw / 2 / sc, hh = ch / 2 / sc;
+      return [clamp(W * hc[0], hw, W - hw), clamp(H * hc[1], hh, H - hh)];
+    }
+
     function constrain() {
       s = clamp(s, minScale(), maxScale());
       const hw = cw / 2 / s, hh = ch / 2 / s;
-      cx = clamp(cx, hw, W - hw);
+      cx = clamp(cx, hw - padSide() / s, W - hw + padSide() / s);
       // marge basse (téléphone) : le bas de l'image peut remonter au-dessus des boutons fixes
       cy = clamp(cy, hh, H - hh + padBottom() / s);
     }
@@ -128,7 +133,7 @@ window.RenderViewer = (() => {
       const s1 = clamp(sc, minScale(), maxScale());
       // centre final ramené dans les limites pour l'échelle d'arrivée
       const hw = cw / 2 / s1, hh = ch / 2 / s1;
-      const x1 = clamp(x, hw, W - hw), y1 = clamp(y, hh, H - hh + padBottom() / s1);
+      const x1 = clamp(x, hw - padSide() / s1, W - hw + padSide() / s1), y1 = clamp(y, hh, H - hh + padBottom() / s1);
       inertia = null;
       if (reducedMotion() || ms <= 0) { s = s1; cx = x1; cy = y1; constrain(); dirty = true; done && done(); return; }
       anim = { t0: performance.now(), ms, s0: s, s1, x0: cx, y0: cy, x1, y1, ease: easeInOut, done };
@@ -219,7 +224,7 @@ window.RenderViewer = (() => {
       canvas,
       ready: fetch(`${base}/meta.json`).then(r => r.json()).then(m => {
         meta = m; W = m.w; H = m.h;
-        s = homeScale(); { const hc = homeCenter(); cx = W * hc[0]; cy = H * hc[1]; }
+        s = homeScale(); [cx, cy] = homeXY(s);
         // le niveau le plus grossier en entier, tout de suite
         const L = m.levels.length - 1;
         for (let r = 0; r < m.levels[L].rows; r++) for (let c = 0; c < m.levels[L].cols; c++) tile(L, c, r);
@@ -242,7 +247,7 @@ window.RenderViewer = (() => {
       get size() { return { w: cw, h: ch }; },
       // position écran (CSS, relative au conteneur) d'un point de l'image donné en fraction (u, v)
       project(u, v) { return { x: (u * W - cx) * s + cw / 2, y: (v * H - cy) * s + ch / 2 }; },
-      home(ms = 900, done) { const hc = homeCenter(); animateTo(W * hc[0], H * hc[1], homeScale(), ms, done); },
+      home(ms = 900, done) { const sc = clamp(homeScale(), minScale(), maxScale()), [x, y] = homeXY(sc); animateTo(x, y, sc, ms, done); },
       // image entière (cadrage identique à la dernière image de la vidéo d'arrivée)
       full(ms = 0, done) { animateTo(W / 2, H / 2, minScale(), ms, done); },
       atMin() { return Math.abs(s - minScale()) < 1e-6; },

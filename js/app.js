@@ -30,12 +30,14 @@
   // grand écran : accueil 30 % plus serré que l'image entière, pour glisser librement dans tous les sens ;
   // téléphone en portrait : l'image entière déborde déjà largement sur les côtés
   function homeZoom() { return innerWidth / innerHeight > 1 ? 1.32 : 1; }
-  // téléphone : on peut remonter le bas de la carte (parkings) au-dessus de la barre et des boutons du bas
+  // on peut remonter le bas de la carte (fin de La Vacca, parkings) bien au-dessus des boutons, de la légende et du dégradé du bas
   function padBottom() {
-    if (WIDE.matches) return 0;
     const a = document.querySelector('.actions'), vr = viewerEl.getBoundingClientRect();
-    return (a ? Math.max(0, vr.bottom - a.getBoundingClientRect().top) : 0) + vr.height * .22;   // + le dégradé sombre du bas
+    const under = a ? Math.max(0, vr.bottom - a.getBoundingClientRect().top) : 0;
+    return under + vr.height * (WIDE.matches ? .05 : .2);
   }
+  // et décaler un peu les bords (Fiumicelli à l'est, sous les boutons de zoom)
+  function padSide() { return WIDE.matches ? 90 : 60; }
   // la vue de départ se cadre sur les quatre canyons (milieu de leur emprise)
   function homeCenter() {
     const P = pinsUV && pinsUV[viewName];
@@ -54,8 +56,8 @@
   const viewerEl = $('#viewer'), pinsEl = $('#pins');
   let pinsUV = null;
   const views = {
-    oblique: RenderViewer.create($('#v-oblique'), { base: 'assets/rendu/oblique', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom, padBottom, homeCenter }),
-    plan: RenderViewer.create($('#v-plan'), { base: 'assets/rendu/plan', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom, padBottom, homeCenter })
+    oblique: RenderViewer.create($('#v-oblique'), { base: 'assets/rendu/oblique', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom, padBottom, padSide, homeCenter }),
+    plan: RenderViewer.create($('#v-plan'), { base: 'assets/rendu/plan', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom, padBottom, padSide, homeCenter })
   };
   let viewName = 'oblique';
   window.__views = views;   // inspection (outils de développement)
