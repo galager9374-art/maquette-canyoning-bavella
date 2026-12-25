@@ -19,22 +19,28 @@ window.RenderViewer = (() => {
     let loading = 0;
     const queue = [];
 
-    const minScale = () => Math.max(cw / W, ch / H);
-    const maxScale = () => Math.max(minScale() * 6, 1.6 / dpr);
+    const cover = () => Math.max(cw / W, ch / H);
+    // une vue d'accueil plus large que l'écran (téléphone) autorise à reculer jusque-là
+    const minScale = () => cover() * Math.min(1, homeZoom());
+    const maxScale = () => Math.max(cover() * 6, 1.6 / dpr);
     // vue d'accueil un peu plus serrée que l'image entière : on peut se promener librement dès l'arrivée
-    const homeScale = () => minScale() * homeZoom();
+    const homeScale = () => cover() * homeZoom();
+    // bornes du centre : image plus grande que l'écran → elle couvre l'écran ; plus petite → elle reste dedans
+    const span = (half, size) => [Math.min(half, size - half), Math.max(half, size - half)];
 
     function homeXY(sc) {
       const hc = homeCenter(), hw = cw / 2 / sc, hh = ch / 2 / sc;
-      return [clamp(W * hc[0], hw, W - hw), clamp(H * hc[1], hh, H - hh)];
+      const [x0, x1] = span(hw, W), [y0, y1] = span(hh, H);
+      return [clamp(W * hc[0], x0, x1), clamp(H * hc[1], y0, y1)];
     }
 
     function constrain() {
       s = clamp(s, minScale(), maxScale());
       const hw = cw / 2 / s, hh = ch / 2 / s;
-      cx = clamp(cx, hw - padSide() / s, W - hw + padSide() / s);
+      const [x0, x1] = span(hw, W), [y0, y1] = span(hh, H);
+      cx = clamp(cx, x0 - padSide() / s, x1 + padSide() / s);
       // marge basse (téléphone) : le bas de l'image peut remonter au-dessus des boutons fixes
-      cy = clamp(cy, hh, H - hh + padBottom() / s);
+      cy = clamp(cy, y0, y1 + padBottom() / s);
     }
 
     function resize() {
@@ -133,7 +139,8 @@ window.RenderViewer = (() => {
       const s1 = clamp(sc, minScale(), maxScale());
       // centre final ramené dans les limites pour l'échelle d'arrivée
       const hw = cw / 2 / s1, hh = ch / 2 / s1;
-      const x1 = clamp(x, hw - padSide() / s1, W - hw + padSide() / s1), y1 = clamp(y, hh, H - hh + padBottom() / s1);
+      const [a0, a1] = span(hw, W), [b0, b1] = span(hh, H);
+      const x1 = clamp(x, a0 - padSide() / s1, a1 + padSide() / s1), y1 = clamp(y, b0, b1 + padBottom() / s1);
       inertia = null;
       if (reducedMotion() || ms <= 0) { s = s1; cx = x1; cy = y1; constrain(); dirty = true; done && done(); return; }
       anim = { t0: performance.now(), ms, s0: s, s1, x0: cx, y0: cy, x1, y1, ease: easeInOut, done };
@@ -253,7 +260,7 @@ window.RenderViewer = (() => {
       atMin() { return Math.abs(s - minScale()) < 1e-6; },
       // centre (u, v) à l'échelle sc (relative à minScale), décalé de (ox, oy) px écran
       focus(u, v, { zoom = 2, offset = [0, 0], ms = 900 } = {}) {
-        const sc = Math.max(minScale() * zoom, s);
+        const sc = Math.max(cover() * zoom, s);
         animateTo(u * W - offset[0] / sc, v * H - offset[1] / sc, sc, ms);
       },
       zoomBy(k, ms = 400) { zoomAt(cw / 2, ch / 2, k, ms); },

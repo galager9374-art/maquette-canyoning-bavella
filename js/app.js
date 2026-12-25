@@ -27,10 +27,32 @@
   ].map(([id, t, name]) => ({ id, t, name: name || SVC[t][1] }));
 
   /* ---------- Vues pré-rendues ---------- */
-  // grand écran : accueil 30 % plus serré que l'image entière, pour glisser librement dans tous les sens ;
-  // téléphone en portrait : l'image entière déborde déjà largement sur les côtés
-  function homeZoom() { return innerWidth / innerHeight > 1 ? 1.32 : 1; }
-  // on peut remonter le bas de la carte (fin de La Vacca, parkings) bien au-dessus des boutons, de la légende et du dégradé du bas
+  // téléphone : emprise des quatre tracés (u0, u1, v0, v1) et bande libre entre l'en-tête et les boutons du bas
+  function routeBox() {
+    const P = pinsUV && pinsUV.paths && pinsUV.paths[viewName];
+    if (!P) return null;
+    let u0 = 1, u1 = 0, v0 = 1, v1 = 0;
+    for (const k in P) for (const kk of ['descent', 'approach', 'ret']) for (const q of P[k][kk] || []) {
+      u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]);
+    }
+    return u1 > u0 ? [u0, u1, v0, v1] : null;
+  }
+  const metaOf = () => ({ w: 7680, h: 4320 });   // rendus 8K (oblique et plan)
+  function phoneBand() {
+    const vr = viewerEl.getBoundingClientRect(), lg = document.querySelector('.legend');
+    const top = Math.max(vr.height * .15, lg ? lg.getBoundingClientRect().bottom - vr.top + 24 : 0);
+    return { top, bot: vr.height - padBottom() + 30, w: vr.width, h: vr.height };
+  }
+  // ordinateur : accueil 30 % plus serré que l'image entière, pour glisser librement dans tous les sens ;
+  // téléphone : on recule pour que les quatre canyons et leurs tracés tiennent d'emblée à l'écran
+  function homeZoom() {
+    if (WIDE.matches) return innerWidth / innerHeight > 1 ? 1.32 : 1;
+    const b = routeBox(), m = metaOf();
+    if (!b || !m) return 1;
+    const g = phoneBand(), cover = Math.max(g.w / m.w, g.h / m.h);
+    const sc = Math.min((g.w - 56) / ((b[1] - b[0]) * m.w), (g.bot - g.top) / ((b[3] - b[2]) * m.h));
+    return Math.min(1, sc / cover);
+  }
   function padBottom() {
     const a = document.querySelector('.actions'), vr = viewerEl.getBoundingClientRect();
     const under = a ? Math.max(0, vr.bottom - a.getBoundingClientRect().top) : 0;
@@ -38,20 +60,21 @@
   }
   // et décaler un peu les bords (Fiumicelli à l'est, sous les boutons de zoom)
   function padSide() { return WIDE.matches ? 90 : 60; }
-  // la vue de départ se cadre sur les quatre canyons (milieu de leur emprise)
+  // la vue de départ se cadre sur les quatre canyons (milieu de leur emprise) ;
+  // téléphone : le milieu des tracés tombe au milieu de la bande libre entre l'en-tête et les boutons
   function homeCenter() {
+    if (!WIDE.matches) {
+      const b = routeBox(), m = metaOf();
+      if (b && m) {
+        const g = phoneBand(), sc = Math.max(g.w / m.w, g.h / m.h) * homeZoom();
+        return [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2 + (g.h / 2 - (g.top + g.bot) / 2) / sc / m.h];
+      }
+    }
     const P = pinsUV && pinsUV[viewName];
     const pts = P ? spaces.map(s => P[s.id]).filter(Boolean) : [];
     if (!pts.length) return [0.5, 0.5];
-    let xs = pts.map(p => p[0]);
-    const ys = pts.map(p => p[1]);
-    if (!WIDE.matches && xs.length > 2) {       // téléphone : on laisse de côté le canyon le plus excentré (on y glisse au doigt)
-      const m = xs.reduce((t, x) => t + x, 0) / xs.length;
-      const far = xs.reduce((b, x) => (Math.abs(x - m) > Math.abs(b - m) ? x : b), xs[0]);
-      xs = xs.filter(x => x !== far);
-    }
-    // téléphone : l'image tient juste en hauteur, on ne recentre qu'en largeur (pas de bande vide sous la carte)
-    return [(Math.min(...xs) + Math.max(...xs)) / 2, WIDE.matches ? (Math.min(...ys) + Math.max(...ys)) / 2 : 0.5];
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
   }
   const viewerEl = $('#viewer'), pinsEl = $('#pins');
   let pinsUV = null;
