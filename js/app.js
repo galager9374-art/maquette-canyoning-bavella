@@ -41,7 +41,10 @@
   function phoneBand() {
     const vr = viewerEl.getBoundingClientRect(), lg = document.querySelector('.legend');
     const top = Math.max(vr.height * .15, lg ? lg.getBoundingClientRect().bottom - vr.top + 24 : 0);
-    return { top, bot: vr.height - padBottom() + 30, w: vr.width, h: vr.height };
+    // bas de la bande : juste au-dessus de « Infos pratiques » (à défaut, la marge basse)
+    const more = document.querySelector('#more'), mr = more && more.getBoundingClientRect();
+    const bot = mr && mr.height ? mr.top - vr.top - 16 : vr.height - padBottom() + 30;
+    return { top, bot, w: vr.width, h: vr.height };
   }
   // ordinateur : accueil 30 % plus serré que l'image entière, pour glisser librement dans tous les sens ;
   // téléphone : on recule pour que les quatre canyons et leurs tracés tiennent d'emblée à l'écran
@@ -67,7 +70,10 @@
       const b = routeBox(), m = metaOf();
       if (b && m) {
         const g = phoneBand(), sc = Math.max(g.w / m.w, g.h / m.h) * homeZoom();
-        return [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2 + (g.h / 2 - (g.top + g.bot) / 2) / sc / m.h];
+        const mid = (g.top + g.bot) / 2;
+        // l'image entière tient dans la bande : on la centre entre la légende et « Infos pratiques » ; sinon on centre les tracés
+        const v = m.h * sc <= g.bot - g.top ? .5 : (b[2] + b[3]) / 2;
+        return [(b[0] + b[1]) / 2, v + (g.h / 2 - mid) / sc / m.h];
       }
     }
     const P = pinsUV && pinsUV[viewName];
